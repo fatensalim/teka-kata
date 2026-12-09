@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tekata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* Layout: one centred column. Header with a pucuk rebung (bamboo-shoot) songket strip, board, keyboard pinned to the bottom. Blue palette; green is kept only for correct letters. */
+:root {
+  --bg: #eef3fb;
+  --surface: #fafcff;
+  --fg: #0f1d38;
+  --muted: #54627f;
+  --line: #c9d5e8;
+  --tile-line: #b4c2da;
+  --tile-active: #6f83a9;
+  --accent: #2457d6;
+  --hit: #1e8a4c;
+  --near: #c26d0a;
+  --miss: #5a6a88;
+  --key: #d8e2f3;
+  --key-fg: #0f1d38;
+  --gold: #b57a08;
+  --overlay: rgba(8, 16, 34, 0.55);
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a1426;
+    --surface: #111e38;
+    --fg: #e6edfa;
+    --muted: #93a3c2;
+    --line: #25365a;
+    --tile-line: #34486e;
+    --tile-active: #6f86b3;
+    --accent: #3a72e8;
+    --hit: #2a9d5c;
+    --near: #d4801a;
+    --miss: #3a4a6a;
+    --key: #22335a;
+    --key-fg: #e6edfa;
+    --gold: #d3a02c;
+    --overlay: rgba(0, 0, 0, 0.62);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a1426;
+  --surface: #111e38;
+  --fg: #e6edfa;
+  --muted: #93a3c2;
+  --line: #25365a;
+  --tile-line: #34486e;
+  --tile-active: #6f86b3;
+  --accent: #3a72e8;
+  --hit: #2a9d5c;
+  --near: #d4801a;
+  --miss: #3a4a6a;
+  --key: #22335a;
+  --key-fg: #e6edfa;
+  --gold: #d3a02c;
+  --overlay: rgba(0, 0, 0, 0.62);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  padding-block: 8px 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  min-height: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 6px; }
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.7rem, 7vw, 2.15rem);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.head-actions { display: flex; gap: 8px; }
+.pill {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pill:hover { border-color: var(--tile-active); }
+
+.songket {
+  height: 10px;
+  background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 10L10 0L20 10Z'/%3E%3C/svg%3E") repeat-x 0 0 / 20px 10px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 10L10 0L20 10Z'/%3E%3C/svg%3E") repeat-x 0 0 / 20px 10px;
+}
+
+.modes { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 3px; }
+.seg button { border: 0; background: transparent; padding: 6px 16px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.tagline { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+
+.board-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding-block: 4px; }
+.board { width: min(100%, 330px); display: grid; gap: 6px; }
+.row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--tile-line);
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 8.5vw, 2rem);
+  text-transform: uppercase;
+  user-select: none;
+}
+.tile[data-state="tbd"] { border-color: var(--tile-active); }
+.tile[data-state="hit"] { background: var(--hit); border-color: var(--hit); color: #fff; }
+.tile[data-state="near"] { background: var(--near); border-color: var(--near); color: #fff; }
+.tile[data-state="miss"] { background: var(--miss); border-color: var(--miss); color: #fff; }
+.tile.pop { animation: pop 110ms ease-out; }
+.tile.flip { animation: flip 500ms ease-in-out both; }
+.tile.bounce { animation: bounce 700ms ease both; }
+.row.shake { animation: shake 450ms ease; }
+@keyframes pop { 50% { transform: scale(1.1); } }
+@keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+@keyframes bounce { 0%, 20% { transform: translateY(0); } 40% { transform: translateY(-14px); } 60% { transform: translateY(3px); } 80% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
+@keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-6px); } 40%, 60% { transform: translateX(6px); } }
+
+.keyboard { display: grid; gap: 6px; }
+.krow { display: flex; gap: 5px; }
+.spacer { flex: 0.5; }
+.key {
+  flex: 1; min-width: 0; height: 52px;
+  border: 0; border-radius: 6px;
+  background: var(--key); color: var(--key-fg);
+  font-weight: 700; font-size: 0.9375rem;
+  text-transform: uppercase;
+  padding: 0;
+  transition: background 150ms;
+}
+.key.wide { flex: 1.9; text-transform: none; letter-spacing: 0; }
+.key[data-state="hit"] { background: var(--hit); color: #fff; }
+.key[data-state="near"] { background: var(--near); color: #fff; }
+.key[data-state="miss"] { background: var(--miss); color: #fff; }
+
+#toasts { position: fixed; left: 0; right: 0; top: calc(72px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 40; }
+.toast { background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 0.9375rem; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 30;
+  background: var(--overlay);
+  display: flex; align-items: center; justify-content: center;
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.modal {
+  width: min(100%, 420px); max-height: 100%; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.modal h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; letter-spacing: -0.01em; }
+.modal h3 { margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.modal p { margin: 0; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.close { border: 0; background: transparent; font-size: 1.5rem; line-height: 1; padding: 4px 8px; color: var(--muted); }
+
+.eg { display: grid; gap: 6px; }
+.eg .row { width: 220px; max-width: 100%; }
+.eg .tile { font-size: 1.25rem; border-width: 2px; }
+.eg p { font-size: 0.875rem; color: var(--muted); }
+.eg p b { color: var(--fg); }
+
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.num b { display: block; font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.num span { font-size: 0.6875rem; color: var(--muted); line-height: 1.2; display: block; }
+
+.dist { display: grid; gap: 4px; }
+.dist-row { display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 8px; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.bar { background: var(--miss); color: #fff; min-width: 24px; padding: 1px 8px; text-align: right; font-weight: 700; border-radius: 2px; }
+.bar.now { background: var(--accent); }
+
+.result { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+.result .answer { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: 0.08em; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 0; border-radius: 8px; padding: 11px 18px; font-weight: 700; background: var(--accent); color: #fff; }
+.btn.alt { background: var(--key); color: var(--key-fg); }
+.cd { font-variant-numeric: tabular-nums; font-weight: 700; }
+.sharebox { width: 100%; min-height: 110px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 0.875rem; }
+
+.btn:disabled { opacity: 0.5; cursor: default; }
+.race { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px; display: grid; gap: 12px; }
+.race .note { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.race .hint { margin: 10px 0 0; font-size: 0.8125rem; color: var(--muted); }
+.race label.field { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: block; margin-bottom: 4px; }
+.race input[type="text"] { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: inherit; }
+.race-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.race-actions input[type="text"] { width: 5.5em; text-transform: uppercase; letter-spacing: 0.15em; text-align: center; font-weight: 700; }
+.race-actions .or { color: var(--muted); font-size: 0.875rem; }
+.room-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lbl { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.code { font-family: var(--font-body); font-weight: 700; font-size: 1.4rem; letter-spacing: 0.12em; margin: 0 6px; }
+.tally b { font-family: var(--font-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.players { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pl { min-width: 0; display: grid; gap: 6px; align-content: start; }
+.pn { font-weight: 700; overflow-wrap: anywhere; }
+.chip { justify-self: start; font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--key); color: var(--key-fg); }
+.chip:empty { display: none; }
+.pt { font-variant-numeric: tabular-nums; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; }
+.opp-grid { display: grid; grid-template-columns: repeat(5, 12px); gap: 3px; }
+.opp-grid i { display: block; width: 12px; height: 12px; border: 1px solid var(--tile-line); }
+.opp-grid i[data-s="h"] { background: var(--hit); border-color: var(--hit); }
+.opp-grid i[data-s="n"] { background: var(--near); border-color: var(--near); }
+.opp-grid i[data-s="m"] { background: var(--miss); border-color: var(--miss); }
+.status { margin: 0; font-weight: 700; }
+.hintbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hint-slots { display: flex; gap: 6px; align-items: center; }
+.hint-btns { display: flex; gap: 8px; }
+.hs { width: 28px; height: 28px; border: 1px dashed var(--tile-line); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; font-size: 1rem; text-transform: uppercase; }
+.hs[data-on="1"] { border: 2px solid var(--gold); color: var(--gold); }
+.pill:disabled { opacity: 0.5; cursor: default; }
+
+
+.howto { margin: 0; padding-left: 1.15rem; display: grid; gap: 8px; font-size: 0.9375rem; }
+.race .err { margin: 10px 0 0; font-size: 0.875rem; font-weight: 700; color: var(--near); }
+.race .searching { margin: 0; font-weight: 700; }
+.divider { height: 1px; background: var(--line); margin: 14px 0; }
+.result-modal { text-align: center; align-items: center; gap: 10px; padding: 28px 20px 22px; }
+.result-modal h2 { font-family: var(--font-body); font-weight: 700; letter-spacing: 0; font-size: clamp(1.9rem, 9vw, 2.5rem); line-height: 1.1; }
+.result-modal[data-res="won"] h2 { color: var(--hit); }
+.result-modal[data-res="lost"] h2, .result-modal[data-res="fail"] h2 { color: var(--near); }
+.result-modal .res-sub { color: var(--muted); }
+.result-modal .res-word b { font-family: var(--font-body); font-weight: 700; font-size: 1.35rem; letter-spacing: 0.06em; }
+.result-modal .res-times, .result-modal .res-tally { font-variant-numeric: tabular-nums; font-weight: 700; }
+.result-modal .btns { justify-content: center; margin-top: 6px; }
+
+.hint-left { display: flex; align-items: center; gap: 10px; }
+
+
+#raceSetup .btn { border: 1px solid transparent; border-radius: 999px; padding: 7px 14px; font-size: 0.875rem; font-weight: 600; }
+#raceSetup .btn.alt { border-color: var(--line); }
+.race-actions input[type="text"] { padding: 7px 10px; font-size: 0.875rem; border-radius: 999px; width: 4.5em; }
+
+@media (max-width: 340px) {
+  .key.wide { font-size: 0.75rem; }
+}
+@media (max-width: 380px) {
+  .key { height: 48px; font-size: 0.875rem; }
+  .krow { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile, .row, .key { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>Tekata</h1>
+    <div class="head-actions">
+      <button class="pill" id="btnHelp" type="button">Cara main</button>
+      <button class="pill" id="btnStats" type="button">Statistik</button>
+    </div>
+  </header>
+  <div class="songket" aria-hidden="true"></div>
+
+  <div class="modes">
+    <div class="seg" role="group" aria-label="Mod permainan">
+      <button type="button" id="tabSolo" aria-pressed="true">Seorang</button>
+      <button type="button" id="tabRace" aria-pressed="false">Lumba</button>
+    </div>
+    <p class="tagline" id="tagline">Perkataan rawak setiap permainan</p>
+  </div>
+
+  <section class="race" id="raceBox" hidden aria-label="Mod lumba dua pemain">
+    <p class="note" id="raceNote" hidden></p>
+    <div id="raceSetup" hidden>
+      <label class="field" for="raceName">Nama anda</label>
+      <input id="raceName" type="text" maxlength="16" autocomplete="off" placeholder="cth. Aiman">
+      <div class="race-actions">
+        <button class="btn" id="btnFind" type="button">Cari lawan</button>
+      </div>
+      <p class="hint">Dipadankan secara automatik dengan pemain lain yang sedang mencari lawan.</p>
+      <div class="divider"></div>
+      <div class="race-actions">
+        <button class="btn alt" id="btnCreate" type="button">Buat bilik</button>
+        <span class="or">atau</span>
+        <input id="raceCodeIn" type="text" maxlength="4" autocomplete="off" placeholder="KOD" aria-label="Kod bilik">
+        <button class="btn alt" id="btnJoin" type="button">Sertai</button>
+      </div>
+      <p class="hint">Buat bilik dan kongsi kod 4 huruf dengan rakan anda, atau masukkan kod bilik untuk menyertai permainan.</p>
+      <p class="err" id="raceErr" role="alert" hidden></p>
+    </div>
+    <div id="raceSearching" hidden>
+      <p class="searching" aria-live="polite">Mencari lawan&hellip;</p>
+    </div>
+    <div id="raceRoom" hidden>
+      <div class="room-head">
+        <div><span class="lbl">Bilik</span><b class="code" id="raceCode"></b><button class="pill" id="btnCopyCode" type="button">Salin</button></div>
+        <div class="tally"><span class="lbl">Skor</span> <b id="raceTally">0 &ndash; 0</b></div>
+      </div>
+      <div class="players">
+        <div class="pl"><div class="pn" id="meName"></div><div class="chip" id="meChip"></div><div class="pt" id="raceTime">0:00</div></div>
+        <div class="pl"><div class="pn" id="oppName"></div><div class="chip" id="oppChip"></div><div class="opp-grid" id="oppGrid" aria-label="Kemajuan lawan"></div></div>
+      </div>
+      <p class="status" id="raceStatus" aria-live="polite"></p>
+      <div class="btns">
+        <button class="btn" id="btnReady" type="button">Sedia</button>
+        <button class="btn" id="btnAgain" type="button" hidden>Pusingan baharu</button>
+        <button class="btn alt" id="btnLeave" type="button">Keluar bilik</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="hintbar" id="hintBar" hidden>
+    <div class="hint-left"><span class="lbl" id="hintLbl" hidden></span><div class="hint-slots" id="hintSlots" aria-label="Huruf petunjuk"></div></div>
+    <div class="hint-btns">
+      <button class="pill" id="btnHint" type="button">Petunjuk</button>
+      <button class="pill" id="btnNewSolo" type="button" hidden>Main lagi</button>
+    </div>
+  </div>
+
+  <div class="board-wrap"><div class="board" id="board" aria-label="Papan permainan"></div></div>
+  <div class="keyboard" id="keyboard"></div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<div class="overlay" id="helpOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-head"><h2 id="helpTitle">Cara main</h2><button class="close" type="button" data-close aria-label="Tutup">&times;</button></div>
+    <p>Teka perkataan Melayu 5 huruf dalam 6 cubaan. Selepas setiap tekaan, warna petak menunjukkan sejauh mana anda hampir.</p>
+    <div class="eg">
+      <div class="row"><div class="tile" data-state="hit">M</div><div class="tile">A</div><div class="tile">K</div><div class="tile">A</div><div class="tile">N</div></div>
+      <p><b>M</b> ada dalam perkataan dan berada di tempat yang betul.</p>
+      <div class="row"><div class="tile">B</div><div class="tile" data-state="near">U</div><div class="tile">L</div><div class="tile">A</div><div class="tile">N</div></div>
+      <p><b>U</b> ada dalam perkataan, tetapi di tempat lain.</p>
+      <div class="row"><div class="tile">S</div><div class="tile">U</div><div class="tile" data-state="miss">R</div><div class="tile">A</div><div class="tile">T</div></div>
+      <p><b>R</b> tiada dalam perkataan.</p>
+    </div>
+    <ul class="howto">
+      <li>Setiap permainan memberi perkataan rawak (ada <b id="wordCount">0</b> perkataan semuanya).</li>
+      <li>Butang Petunjuk mendedahkan satu huruf (2 kali sahaja; dalam mod Lumba 1 kali dengan tambahan 15 saat).</li>
+      <li>Mod Lumba pula untuk dua pemain: perkataan sama, siapa dulu menang.</li>
+      <li>Tiada semakan kamus, jadi mana-mana 5 huruf boleh dicuba.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" hidden>
+  <div class="modal result-modal" role="dialog" aria-modal="true" aria-labelledby="resTitle" data-res="">
+    <h2 id="resTitle"></h2>
+    <p class="res-sub" id="resSub"></p>
+    <p class="res-word" id="resWordRow">Perkataan: <b id="resWord"></b></p>
+    <p class="res-times" id="resTimes"></p>
+    <p class="res-tally" id="resTally"></p>
+    <div class="btns">
+      <button class="btn" id="btnResAgain" type="button">Pusingan baharu</button>
+      <button class="btn alt" id="btnResClose" type="button">Lihat papan</button>
+      <button class="btn alt" id="btnResLeave" type="button" hidden>Keluar bilik</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="leftOverlay" hidden>
+  <div class="modal result-modal" role="dialog" aria-modal="true" aria-labelledby="leftTitle" data-res="">
+    <h2 id="leftTitle">Lawan keluar</h2>
+    <p class="res-sub" id="leftSub"></p>
+    <div class="btns">
+      <button class="btn" id="btnLeftWait" type="button">Teruskan menunggu</button>
+      <button class="btn alt" id="btnLeftLeave" type="button">Keluar bilik</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="statsOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="modal-head"><h2 id="statsTitle">Statistik</h2><button class="close" type="button" data-close aria-label="Tutup">&times;</button></div>
+    <div class="nums" id="nums"></div>
+    <h3>Tekaan</h3>
+    <div class="dist" id="dist"></div>
+    <div class="result" id="result" hidden></div>
+  </div>
+</div>
+
+
+<script>
+window.TK_FIREBASE = {
+  apiKey: "AIzaSyChm9jp_cn26JE9HvWGOr5_iho4i8rFm2A",
+  authDomain: "teka-kata-fb41d.firebaseapp.com",
+  databaseURL: "https://teka-kata-fb41d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "teka-kata-fb41d",
+  appId: "1:358497603685:web:e8b7615e38e15932aeb68c"
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function () {
+  var WORDS = ("abadi abang abjad acara acuan aduan agama agung ajaib akhir akrab akuan aluan amali ambil amboi ampun ancam andai aneka angah angan angau angin angka angsa ansur antik apung arang arnab aroma artis arwah asasi asing askar asyik atasi audit awasi babak babun badai badak badam badan badut bagai bagus bahan bahas baiki bajak bakal bakar bakat bakau bakti bakul balai balak balas baldi baldu balik balut bambu bantu bapak barah baran barat baris barli barut basah basmi basuh batal batas batik batin batuk bawah bayam bayar bazar bazir beban bebas bedah bedak bedil bekal bekam bekas belah belai belas belia belit belok belon belot belum belut benak benar benci benda benih benua beras berat beres beruk berus besar betik betis betul biasa biaya bibir bibit bidan bihun bijak bijan bijih bilah bilal bilas bilik bilis bisik bisul bocor bolos bomba bomoh bonda borak boros bosan botak botol buang buaya bubar bubuh bubur budak bujur bukan bukit bukti bulan bulat buluh bunga buntu bunuh bunyi bursa buruh buruj buruk busuk busur butik butir cabai cabar cabut cacar cacat cadar cakap cakar calar calon canai capai carik carta catat catur cawan cawat cecah cedok cegah cekak cekal cekap cekik cekup celah celak celik celup cemar cemas cepat cerah cerai cerap cerek ceria ceruk cerun cerut cetak cetek cicak cicit cikgu cilik cinta cipta cirit citra comel comot corak cuaca cubit cucuk cucur cukai cukur culik curam dadar dadih dahan dakwa dalam dalih damai danau dapat dapur darab darah darat dasar datar datuk dawai debar debat degil degup dekad dekan dekat dekut demam denda depan deras deria derma desak detak detik dewan diari didik digit dinar donat drama duduk dukun dunia dusta dusun edema edisi ehsan ejaan elaun embun emosi empat empuk encik endah enjin entah enzim etika etnik faham fajar fakir fakta fasal fasih fikir filem fizik flora fobia fokus forum fosil frasa gadai gadis gaduh gagah gagak gagal gagap gajah gajus galah galak galas galau gamat ganas ganda ganti gapai garaj garam garau garis garpu gatal gaung gawat gayat gedik gegar gelak gelap gelar gelas gemar gempa gemuk genap gerai gerak geram geran gerun geser getah getar getir ghaib gigih gigil gigit gilap gilir gincu gitar godam golek gopoh gosip gosok goyah gugup gugur gulai gurau guruh gurun gusar gusti habis habuk hadap hadir hafal hajar hajat hakim halal halau halia halus halwa hamba hamil hampa hantu hanya hapus haram harap harga harta harum harus hasad hasil hasta hasut hayat hebat heboh helai henti herba hidup hijau hilir hiris hiruk hirup hisap hitam hodoh hotel hujah hujan hukum hulur hunus huruf hutan iaitu ialah ianya iblis idola ihsan iklan iklim ikrar ikuti ilahi ilham ilusi imbas impak indah induk ingat injak injap input insaf insan intai intim intip irama iring jaguh jahat jahil jahit jalan jalin jalur jamah jambu jamin jampi jamur janda janin janji jarak jarum jatuh jawab jejak jelas jemur jenis jeram jerat jerit jeruk jijik jilat jilid jimat jinak jiran jirim jisim jodoh joget johan jolok juang juara jubah jubin judul jujur julap julat jumpa jurus kabel kabul kabur kabus kabut kacak kacau kacip kadar kadet kafan kagum kahak kakak kalah kalam kalau kalbu kalis kalut kamus kanan kanda kanji kanta kanun kapak kapal kapas kapur karam karat karib karut karya kasar kasih kasta kasut katak katil katup kawad kawah kawal kawan kawat kayak kayuh kebab kebal kebas kebun kecil kecoh kecut kedai kedap kedut kejam kejap kejar kejut kekal kekok kelab kelah kelak kelam kelas kelat kelip keluh kemas kenal kenan kenit kepak kepal kerah kerak kerap keras kerat keria keris kerja keruh kerut kesal kesan kesat ketam ketat ketik ketua ketuk ketul kibar kicap kidal kikir kilat kilau kimia kipas kirim kisah kisar kitab kitar kocak kocek kocok kodok kolah kolam kolar kolot komen komik korek kotak kotor koyak kroni kuali kuasa kubah kubis kubur kudis kudus kukuh kukus kulat kulit kuman kunci kupas kurap kurma kurun kurus kusam kusta kusut kutip kutub kutuk kuyup labuh labur ladam lahap lahir lakar laksa lalai lalat laman lamar lampu lamun landa lanun lapan lapar lapik lapis lapor lapuk laras larat laris larut larva lasak latar latih latur laung lawak lawan lawat layak layan layar lazat lazim lebah lebam lebar lebat lebuh leceh lecet ledak legar leher lekas lekat lekuk lelah lelap lemah lemak lemas lembu lemon lepak lepas leper leret lesap lesen letak letih lewat liang libas licik licin lidah lihat likat lilin lilit limau lipan lipas lipat lirik lisan litar liter lobak logam logik lokap lopak lubuk ludah luhur lukis lulus lumat lumba lumut lunak lunas lupus luput lurah luruh lurus lusuh lutut mabuk mahal mahir makam makan makin makna malah malam malap malas mampu mandi manik manis manja marah marak masak masam masih masin masuk mawar mayat medan media megah mekar melur merah merak mercu merdu mesej mesin mesra mesti meter mewah milik mimik mimpi minat minit minta minum mirip misai misal mitos modal model moden modul mogok mohon molek momok moral motel motif motor muara mudah mujur mukim mulai mulia mulus mulut mumia murah murai mural muram murid murka murni musim musuh muzik nafas nahas nakal namun nanah nanas nanti nasib nazak nazar nekad nenas nenek ngeri niaga nikah nilai nilam nipis nisan notis novel nujum nyala nyata nyawa objek ombak orang organ orkid pacak padah padam padan padat pagar pahat pahit pajak pakai pakar pakej paket paksa paksi palsu pamer panah panas panau panda pandu panik panji papah papan papar parah paras parit parti paruh parut pasak pasal pasar pasif pasir pasti patah patik patin patuh patuk payah pecah pecat pecut pedal pedas pedih pegun pejam pekak pekan pekat pelan pelat pelik peluh peluk penat penuh penyu perah perak peram peran perap perca pergi perih perit perli perlu perut pesan pesat pesta petah petai petak petik petir petua piala piatu picik picit pihak pijak pijat pikat pikul pilah pilih pinta pintu pipit pisah pisau pitam pohon poket pokok polio polis polos popia puaka puasa pucat pucuk pudar puisi pujuk pukal pukau pukul pulas pulau pulih puluh pulut punah punat punca pundi punya pupuk pupus purba purut pusar pusat putar putih putik putus puyuh rabak rabun racun radar radas radio ragam ragut rajah rajin rakam rakan rakit rakus ralat ramah ramai ramal ramas ranah ranap rapat rapuh rasmi rasuk rasul ratus rawak rawan rawat rayap rayau rebah reban rebus rebut redah redup rehat rekah rekod remeh remuk reput resah restu retak riang ribut rimas rimba rindu risau risik rizab robek roboh robot roket rokok ronda rosak rotan ruang rubah rujuk rukun rumah rumit rusuh rusuk rutin saban sabar sabit sabuk sabun sabut sadis saham sahih sahut sains sajak sakit saksi sakti salad salah salai salak salam salin salji salju salur saman samar samun saraf saran sarat sasar satin sauna sawah sawan sawit sayap sayur sebak sebar sebat sebut sedap sedar sedia sedih sedut segak segan segar sejuk sekam sekat seksa selak selam selar selat selia seluk semai semak semua semut senak senam senat senda sendi senja sepah sepak sepit sepuh serah serai serak seram serap serat serba serbu seret serik serta serum sesak sesal sesat setan setem setia siaga siang siapa sibuk sifar sifat sihat sihir sijil sikap sikat sikit siksa silam silap silat silau silih simen sinar singa sinis sinki siput siram sirap sirih sirip sisik sisir siswa siswi sivil skema skrin skrip sodok sogok soket solar solat solek sopan sorak sorok sorot sosok stres strok suami suara suatu subuh subur sudah sudut sujud sukan sukar sulap sulit suluh sumbu sunyi surai suram surat suria suruh surut susah susuk susun susur susut syair tabah tabik tabur tadah tahan tahap tahun tajam tajuk takal takat takuk takut talam tamak taman tamat tanah tanak tanam tanda tanpa tanya tapai tapak tapir tapis taraf tarik taruh tasik tatap tauhu tauke tawan tawar tayar tebal tebas tebuk tebus teduh tegak tegap tegar tegas teguh teguk tegur tekad tekak tekan teksi tekun telah telan teluk telur telus teman tempe temui tenat tenis tenuk tenun tepat tepuk teran terap teras teres terik teruk terus tetak tetap tewas tiada tiang tiara tidak tidur tikam tikar tiket tikus tilam tilik timah timba timpa timun timur tinju tinta tipis tirai tiram tirus titah titik titis tokoh tolak toleh tonik topik toreh tuala tuang tubuh tuduh tugas tujah tujuh tukar tukul tulen tulis tulus tumis tumit tumpu tunai tunas tunda tupai turun turut tusuk tutul tutup tutur udang udara ujian ujung ulama ulang umpan undur unsur untuk upaya usaha usang usung utama utara versi video wabak wadah wafat wahai wahyu wajah wajar wajib wakil waktu wangi waras warga waris warna warta watak wayar wisma wujud yakin yakni yatim yuran zalim zaman zapin zarah")
+    .split(" ").map(function (w) { return w.toUpperCase(); }).filter(function (w) { return w.length === 5; });
+  var ROWS = 6, COLS = 5;
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var STEP = reduce ? 0 : 250;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  function dayNumber() {
+    var d = new Date();
+    return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86400000);
+  }
+  function evaluate(guess, answer) {
+    var res = [], left = {}, i;
+    for (i = 0; i < COLS; i++) res[i] = "miss";
+    for (i = 0; i < COLS; i++) {
+      if (guess[i] === answer[i]) res[i] = "hit";
+      else left[answer[i]] = (left[answer[i]] || 0) + 1;
+    }
+    for (i = 0; i < COLS; i++) {
+      if (res[i] !== "hit" && left[guess[i]] > 0) { res[i] = "near"; left[guess[i]]--; }
+    }
+    return res;
+  }
+
+  var state = { mode: "solo", day: dayNumber(), answer: "", guesses: [], current: "", over: false, won: false, busy: false, lastDist: -1 };
+  var stats = store.get("tk-stats-v2");
+  if (!stats) {
+    var oldStats = store.get("tk-stats-v1") || {};
+    stats = { played: oldStats.played || 0, wins: oldStats.wins || 0, streak: 0, dist: (Array.isArray(oldStats.dist) && oldStats.dist.length === 6) ? oldStats.dist : [0, 0, 0, 0, 0, 0] };
+  }
+
+  /* ---------- board ---------- */
+  var boardEl = $("board"), rowEls = [], tiles = [];
+  for (var r = 0; r < ROWS; r++) {
+    var rowEl = document.createElement("div"); rowEl.className = "row"; tiles[r] = [];
+    for (var c = 0; c < COLS; c++) { var t = document.createElement("div"); t.className = "tile"; rowEl.appendChild(t); tiles[r][c] = t; }
+    boardEl.appendChild(rowEl); rowEls[r] = rowEl;
+  }
+
+  /* ---------- keyboard ---------- */
+  var kbEl = $("keyboard"), keyEls = {};
+  [["Q","W","E","R","T","Y","U","I","O","P"], ["A","S","D","F","G","H","J","K","L"], ["DEL","Z","X","C","V","B","N","M","ENTER"]].forEach(function (row, ri) {
+    var rEl = document.createElement("div"); rEl.className = "krow";
+    if (ri === 1) { var s1 = document.createElement("div"); s1.className = "spacer"; rEl.appendChild(s1); }
+    row.forEach(function (k) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "key"; b.dataset.k = k;
+      if (k === "ENTER") { b.textContent = "Hantar"; b.classList.add("wide"); }
+      else if (k === "DEL") { b.textContent = "Padam"; b.classList.add("wide"); }
+      else { b.textContent = k; keyEls[k] = b; }
+      rEl.appendChild(b);
+    });
+    if (ri === 1) { var s2 = document.createElement("div"); s2.className = "spacer"; rEl.appendChild(s2); }
+    kbEl.appendChild(rEl);
+  });
+  kbEl.addEventListener("click", function (e) {
+    var b = e.target.closest("button.key"); if (!b) return;
+    handleKey(b.dataset.k); b.blur();
+  });
+
+  function updateKeys() {
+    var best = {}, rank = { miss: 1, near: 2, hit: 3 };
+    state.guesses.forEach(function (g) {
+      var res = evaluate(g, state.answer);
+      for (var i = 0; i < COLS; i++) {
+        if (!best[g[i]] || rank[res[i]] > rank[best[g[i]]]) best[g[i]] = res[i];
+      }
+    });
+    Object.keys(keyEls).forEach(function (k) { if (best[k]) keyEls[k].dataset.state = best[k]; else delete keyEls[k].dataset.state; });
+  }
+
+  /* ---------- helpers ---------- */
+  function toast(msg, ms) {
+    var el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+    $("toasts").appendChild(el);
+    setTimeout(function () { el.remove(); }, ms || 1600);
+  }
+  function modalOpen() { return !$("helpOverlay").hidden || !$("statsOverlay").hidden || !$("resultOverlay").hidden || !$("leftOverlay").hidden; }
+
+  function paintCurrent() {
+    var r = state.guesses.length; if (r >= ROWS) return;
+    for (var c = 0; c < COLS; c++) {
+      var ch = state.current[c] || "";
+      tiles[r][c].textContent = ch;
+      if (ch) tiles[r][c].dataset.state = "tbd"; else delete tiles[r][c].dataset.state;
+    }
+  }
+  function clearBoard() {
+    for (var r = 0; r < ROWS; r++) {
+      rowEls[r].classList.remove("shake");
+      for (var c = 0; c < COLS; c++) {
+        var t = tiles[r][c]; t.textContent = ""; delete t.dataset.state;
+        t.classList.remove("flip", "pop", "bounce"); t.style.animationDelay = "";
+      }
+    }
+  }
+  function restoreBoard() {
+    clearBoard();
+    state.guesses.forEach(function (g, r) {
+      var res = evaluate(g, state.answer);
+      for (var c = 0; c < COLS; c++) { tiles[r][c].textContent = g[c]; tiles[r][c].dataset.state = res[c]; }
+    });
+    paintCurrent(); updateKeys(); resetHints();
+  }
+
+  /* ---------- input ---------- */
+  function handleKey(k) {
+    if (state.over || state.busy || modalOpen()) return;
+    if (k === "ENTER") return submit();
+    if (k === "DEL") { state.current = state.current.slice(0, -1); return paintCurrent(); }
+    if (/^[A-Z]$/.test(k) && state.current.length < COLS) {
+      state.current += k; paintCurrent();
+      var t = tiles[state.guesses.length][state.current.length - 1];
+      t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
+    }
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeModals(); return; }
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || modalOpen()) return;
+    if (e.key === "Enter") { e.preventDefault(); handleKey("ENTER"); }
+    else if (e.key === "Backspace") { handleKey("DEL"); }
+    else if (/^[a-zA-Z]$/.test(e.key)) { handleKey(e.key.toUpperCase()); }
+  });
+
+  var PRAISE = ["Terus kena!", "Hebat!", "Bagus!", "Mantap!", "Tahniah!", "Sempat juga!"];
+
+  function submit() {
+    var r = state.guesses.length;
+    if (state.current.length < COLS) {
+      rowEls[r].classList.remove("shake"); void rowEls[r].offsetWidth; rowEls[r].classList.add("shake");
+      toast("Kurang huruf"); return;
+    }
+    var guess = state.current, res = evaluate(guess, state.answer);
+    state.guesses.push(guess); state.current = ""; state.busy = true;
+    var won = guess === state.answer, over = won || state.guesses.length === ROWS;
+    if (over) {
+      state.over = true; state.won = won;
+      if (state.mode === "solo") recordStats(won, state.guesses.length);
+    }
+    renderHints();
+    if (state.mode === "race") raceAfterGuess(res, won, over);
+
+    for (var c = 0; c < COLS; c++) (function (c) {
+      var t = tiles[r][c];
+      t.classList.remove("pop"); t.style.animationDelay = (c * STEP) + "ms"; t.classList.add("flip");
+      setTimeout(function () { t.dataset.state = res[c]; }, c * STEP + STEP);
+    })(c);
+
+    setTimeout(function () {
+      for (var c = 0; c < COLS; c++) { tiles[r][c].classList.remove("flip"); tiles[r][c].style.animationDelay = ""; }
+      updateKeys(); state.busy = false; renderHints();
+      if (won) {
+        for (var c2 = 0; c2 < COLS; c2++) { tiles[r][c2].style.animationDelay = (c2 * 90) + "ms"; tiles[r][c2].classList.add("bounce"); }
+        toast(PRAISE[state.guesses.length - 1], 1800);
+      } else if (over && state.mode !== "race") {
+        toast("Jawapan: " + state.answer, 3500);
+      }
+      if (over && state.mode !== "race") setTimeout(function () { openStats(); }, won ? 1700 : 1900);
+    }, COLS * STEP + STEP + 40);
+  }
+
+  /* ---------- stats ---------- */
+  function recordStats(won, n) {
+    stats.played++;
+    if (won) { stats.wins++; stats.streak = (stats.streak || 0) + 1; stats.dist[n - 1]++; state.lastDist = n - 1; }
+    else { stats.streak = 0; }
+    store.set("tk-stats-v2", stats);
+  }
+
+  function shareText() {
+    var icons = { hit: "🟩", near: "🟧", miss: "🟦" };
+    var lines = state.guesses.map(function (g) { return evaluate(g, state.answer).map(function (s) { return icons[s]; }).join(""); });
+    return "Tekata " + (state.won ? state.guesses.length : "X") + "/" + ROWS + "\n\n" + lines.join("\n");
+  }
+
+  function renderStats() {
+    var pct = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
+    var best = "-";
+    for (var bi = 0; bi < ROWS; bi++) { if (stats.dist[bi] > 0) { best = "#" + (bi + 1); break; } }
+    $("nums").innerHTML =
+      '<div class="num"><b>' + stats.played + '</b><span>Dimain</span></div>' +
+      '<div class="num"><b>' + pct + '</b><span>% menang</span></div>' +
+      '<div class="num"><b>' + (stats.streak || 0) + '</b><span>Kemenangan berturut</span></div>' +
+      '<div class="num"><b>' + best + '</b><span>Percubaan terbaik</span></div>';
+    var mx = Math.max.apply(null, stats.dist.concat([1]));
+    var h = "";
+    for (var i = 0; i < ROWS; i++) {
+      var w = Math.max(8, Math.round((stats.dist[i] / mx) * 100));
+      h += '<div class="dist-row"><span>' + (i + 1) + '</span><div class="bar' + (state.mode === "solo" && state.won && state.lastDist === i ? " now" : "") + '" style="width:' + w + '%">' + stats.dist[i] + '</div></div>';
+    }
+    $("dist").innerHTML = h;
+
+    var box = $("result");
+    if (!state.over || state.mode === "race") { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    var html = '<p>' + (state.won ? "Anda menang dalam " + state.guesses.length + " cubaan." : "Tidak berjaya kali ini.") + '</p>' +
+      '<p>Perkataan: <span class="answer">' + state.answer + '</span></p><div class="btns">';
+    html += '<button class="btn" type="button" id="btnShare">Kongsi</button><button class="btn alt" type="button" id="btnPractice">Main lagi</button></div>' +
+      '<textarea class="sharebox" id="shareBox" readonly hidden></textarea>';
+    box.innerHTML = html;
+    var bp = $("btnPractice"); if (bp) bp.addEventListener("click", function () { closeModals(); newSolo(); });
+    var bs = $("btnShare"); if (bs) bs.addEventListener("click", doShare);
+  }
+
+  function doShare() {
+    var text = shareText();
+    function fallback() {
+      var box = $("shareBox"); box.hidden = false; box.value = text; box.focus(); box.select();
+      toast("Salin teks di bawah", 2200);
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function () { toast("Disalin ke papan klip"); }, fallback);
+    } catch (e) { fallback(); }
+  }
+
+  /* ---------- modals ---------- */
+  function openStats() { renderStats(); $("statsOverlay").hidden = false; }
+  function openHelp() { $("helpOverlay").hidden = false; }
+  function closeModals() { $("helpOverlay").hidden = true; $("statsOverlay").hidden = true; var ro = $("resultOverlay"); if (!ro.hidden) { ro.hidden = true; race.dismissed = true; } }
+  $("btnStats").addEventListener("click", openStats);
+  $("btnHelp").addEventListener("click", openHelp);
+  ["helpOverlay", "statsOverlay"].forEach(function (id) {
+    $(id).addEventListener("click", function (e) { if (e.target === this || e.target.hasAttribute("data-close")) closeModals(); });
+  });
+
+  /* ---------- modes ---------- */
+  var lastSolo = "";
+  function newSolo() {
+    var w;
+    do { w = WORDS[Math.floor(Math.random() * WORDS.length)]; } while (w === lastSolo);
+    lastSolo = w;
+    state = { mode: "solo", day: 0, answer: w, guesses: [], current: "", over: false, won: false, busy: false, lastDist: -1 };
+    restoreBoard();
+  }
+  var TAGLINES = { solo: "Perkataan rawak setiap permainan", race: "Dua pemain, perkataan sama, siapa dulu menang" };
+  function setMode(mode) {
+    if (mode !== "race" && (race.net || race.busy)) raceLeave();
+    if (mode === "race") resetRaceLocal(); else newSolo();
+    $("tabSolo").setAttribute("aria-pressed", String(mode === "solo"));
+    $("tabRace").setAttribute("aria-pressed", String(mode === "race"));
+    $("raceBox").hidden = mode !== "race";
+    $("tagline").textContent = TAGLINES[mode];
+    if (mode === "race") renderRace();
+  }
+  $("tabSolo").addEventListener("click", function () { if (state.mode !== "solo" && !state.busy) setMode("solo"); });
+  $("btnNewSolo").addEventListener("click", function () { if (state.mode === "solo" && !state.busy) newSolo(); this.blur(); });
+  $("btnHint").addEventListener("click", function () { giveHint(); this.blur(); });
+  $("tabRace").addEventListener("click", function () { if (state.mode !== "race" && !state.busy) setMode("race"); });
+
+  /* ---------- hints ---------- */
+  var HINT_MAX = { solo: 2, race: 1 }, RACE_PENALTY = 15000;
+  var hint = { used: 0, slots: ["", "", "", "", ""] };
+  function resetHints() { hint.used = 0; hint.slots = ["", "", "", "", ""]; renderHints(); }
+  function triedAll() { return state.over && !state.won && !!state.answer; }
+  function renderHints() {
+    var show = state.mode === "solo" || (state.mode === "race" && race.running);
+    $("hintBar").hidden = !show;
+    if (!show) return;
+    var lost = triedAll() && !state.busy;
+    var s = $("hintSlots"); s.textContent = "";
+    for (var i = 0; i < COLS; i++) {
+      var d = document.createElement("span"); d.className = "hs";
+      var ch = lost ? state.answer.charAt(i) : (hint.slots[i] || "");
+      d.textContent = ch;
+      if (ch) d.dataset.on = "1";
+      s.appendChild(d);
+    }
+    $("hintLbl").hidden = !lost; $("hintLbl").textContent = "Jawapan";
+    var left = (HINT_MAX[state.mode] || 0) - hint.used, hb = $("btnHint");
+    hb.hidden = state.over; hb.disabled = left <= 0 || state.busy;
+    hb.textContent = "Petunjuk (" + Math.max(0, left) + ")";
+    $("btnNewSolo").hidden = !(state.mode === "solo" && state.over);
+  }
+  function giveHint() {
+    if (state.over || state.busy || modalOpen()) return;
+    if (state.mode === "race" && !race.running) return;
+    if (hint.used >= (HINT_MAX[state.mode] || 0)) { toast("Petunjuk sudah habis"); return; }
+    var known = {}, cand = [], i;
+    state.guesses.forEach(function (g) { for (var j = 0; j < COLS; j++) if (g[j] === state.answer[j]) known[j] = true; });
+    for (i = 0; i < COLS; i++) if (!known[i] && !hint.slots[i]) cand.push(i);
+    if (!cand.length) { toast("Tiada petunjuk baharu"); return; }
+    var p = cand[Math.floor(Math.random() * cand.length)];
+    hint.slots[p] = state.answer.charAt(p); hint.used++;
+    var extra = "";
+    if (state.mode === "race") { race.penalty += RACE_PENALTY; extra = " (+15 saat)"; }
+    toast("Huruf ke-" + (p + 1) + " ialah " + state.answer.charAt(p) + extra, 2400);
+    renderHints();
+  }
+
+  /* ---------- race: two players ---------- */
+  var roomApi = null, roomReady = false, roomNote = "";
+  var race = { net: null, unsub: null, gen: 0, busy: false, pairing: false, publicRoom: false, viaFind: false, mismatch: false, hadOpp: false, oppLeft: false, leftTimer: null, leftWord: "", oppGone: false, leftMid: false, penalty: 0, code: "", name: store.get("tk-name-v1") || "", round: 0, ready: false, running: false, counting: false, resolved: false, dismissed: false, startAt: 0, winAt: 0, rows: [], done: null, ms: null, opp: null, oppHere: false, result: null, tally: [0, 0], timer: null, cd: "", answer: "" };
+
+  /* Firebase adapter. Rooms live at rooms/CODE/players/<anonymous id>; each player writes only their own node.
+     Matchmaking uses one shared slot, matchmaking/waiting, that is claimed with a transaction (so two players can never claim the same waiting room). */
+  (function initFirebase() {
+    var cfg = window.TK_FIREBASE;
+    if (!cfg || !cfg.apiKey || /PASTE/.test(cfg.apiKey) || /PASTE/.test(cfg.databaseURL || "")) {
+      roomNote = "Mod lumba belum disediakan. Ikut langkah dalam SETUP.md untuk memasukkan tetapan Firebase.";
+      roomReady = true; return;
+    }
+    if (typeof firebase === "undefined") {
+      roomNote = "Tidak dapat menyambung ke pelayan lumba. Semak sambungan internet anda dan muat semula.";
+      roomReady = true; return;
+    }
+    try {
+      firebase.initializeApp(cfg);
+      var auth = firebase.auth(), db = firebase.database();
+      var TS = firebase.database.ServerValue.TIMESTAMP;
+      var signing = null;
+      var ensureAuth = function () {
+        if (auth.currentUser) return Promise.resolve(auth.currentUser);
+        if (!signing) {
+          signing = Promise.resolve()
+            .then(function () { return auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(function () {}); })
+            .then(function () { return auth.signInAnonymously(); })
+            .then(function () { return auth.currentUser; });
+          signing.catch(function () { signing = null; });
+        }
+        return signing;
+      };
+      var cleanPatch = function (p) {
+        var o = {};
+        Object.keys(p).forEach(function (k) {
+          if (k === "tk" || k === "code") return;
+          var v = p[k];
+          if (k === "at") { o.at = TS; return; }
+          if (k === "rows" && Array.isArray(v)) v = v.join(",");
+          o[k] = v === undefined ? null : v;
+        });
+        return o;
+      };
+      roomApi = {
+        count: function (code) {
+          return ensureAuth()
+            .then(function () { return db.ref("rooms/" + code + "/players").once("value"); })
+            .then(function (s) { return s.numChildren(); });
+        },
+        match: function (code) {
+          var claimed = null, ref = db.ref("matchmaking/waiting");
+          return ensureAuth().then(function () {
+            return ref.transaction(function (cur) {
+              if (cur && cur.code) {
+                if (cur.code === code) { claimed = null; return cur; }
+                claimed = cur.code; return null;
+              }
+              claimed = null; return { code: code };
+            });
+          }).then(function (r) {
+            if (!r.committed) return { role: "retry" };
+            if (claimed) return { role: "guest", code: claimed };
+            var v = r.snapshot.val();
+            return v && v.code === code ? { role: "host" } : { role: "retry" };
+          });
+        },
+        clearWaiting: function (code) {
+          return db.ref("matchmaking/waiting").transaction(function (cur) {
+            if (cur === null) return null;
+            return cur.code === code ? null : undefined;
+          }).then(function () {});
+        },
+        join: function (name) {
+          var code = String(name).slice(3).toUpperCase();
+          return ensureAuth().then(function (user) {
+            var uid = user.uid;
+            var playersRef = db.ref("rooms/" + code + "/players"), meRef = playersRef.child(uid);
+            var handlers = [], players = {}, mine = {}, off = false;
+            var cur = function () {
+              return Object.keys(players).map(function (k) {
+                var v = players[k] || {};
+                var pr = Object.assign({}, v, { tk: 1, code: code, rows: typeof v.rows === "string" && v.rows ? v.rows.split(",") : [] });
+                return { peer: k, sameTab: k === uid, isMe: k === uid, kind: "viewer", guest: false, presence: pr, updatedAt: 0 };
+              });
+            };
+            var fire = function () { var ps = cur(); handlers.slice().forEach(function (h) { try { h({ peers: ps, joined: [], left: [], updated: [] }); } catch (e) {} }); };
+            var onVal = function (s) { players = s.val() || {}; fire(); };
+            var connRef = db.ref(".info/connected");
+            var onConn = function (s) {
+              if (s.val() === true && !off && mine.name) {
+                meRef.onDisconnect().remove();
+                meRef.update(cleanPatch(mine)).catch(function () {});
+              }
+            };
+            playersRef.on("value", onVal);
+            connRef.on("value", onConn);
+            return {
+              peers: cur,
+              onPeers: function (h) { handlers.push(h); setTimeout(fire, 0); return function () { handlers = handlers.filter(function (x) { return x !== h; }); }; },
+              presence: function (p) {
+                Object.keys(p).forEach(function (k) { if (k === "tk" || k === "code" || k === "at") return; if (p[k] === null) delete mine[k]; else mine[k] = p[k]; });
+                meRef.onDisconnect().remove();
+                return meRef.update(cleanPatch(p));
+              },
+              leave: function () {
+                off = true; playersRef.off("value", onVal); connRef.off("value", onConn); handlers = [];
+                return meRef.onDisconnect().cancel().then(function () { return meRef.remove(); });
+              }
+            };
+          });
+        }
+      };
+      roomReady = true;
+    } catch (e) {
+      roomNote = "Tidak dapat memulakan Firebase. Semak tetapan dalam index.html.";
+      roomReady = true;
+    }
+  })();
+
+  function hash32(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  /* Both players must run the same page (same word list). This fingerprint is shared in the room so a mismatch is caught. */
+  var WORDS_V = hash32(WORDS.join(","));
+  function raceWord(code, round) { return WORDS[hash32(code + ":" + round) % WORDS.length]; }
+  function genCode() { var A = "ABCDEFGHJKMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += A.charAt(Math.floor(Math.random() * A.length)); return s; }
+  function cleanCode(s) { return String(s || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4); }
+  function cleanName(n) { var s = ""; try { s = String(n == null ? "" : n).replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, 16); } catch (e) { s = ""; } return s || "Pemain"; }
+  function fmtMs(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function pres(p) { try { var q = race.net.presence(p); return q && q.catch ? q.catch(function () {}) : Promise.resolve(); } catch (e) { return Promise.resolve(); } }
+  function errWhy(err) { return err && (err.code || err.message) ? String(err.code || err.message).slice(0, 60) : "sebab tidak diketahui"; }
+  function raceError(msg) { var el = $("raceErr"); el.textContent = msg || ""; el.hidden = !msg; if (msg) toast(msg, 3500); }
+
+  function resetRaceLocal() {
+    clearInterval(race.timer);
+    race.ready = false; race.running = false; race.counting = false; race.resolved = false; race.dismissed = false;
+    race.rows = []; race.done = null; race.ms = null; race.result = null; race.answer = ""; race.cd = ""; race.penalty = 0; race.oppGone = false;
+    state = { mode: "race", day: dayNumber(), answer: "", guesses: [], current: "", over: true, won: false, busy: false, lastDist: -1 };
+    restoreBoard();
+  }
+  function raceNewRound(r) {
+    race.round = r; resetRaceLocal();
+    pres({ round: r, ready: false, rows: [], done: null, ms: null });
+    renderRace();
+  }
+
+  /* ----- joining, creating, matchmaking ----- */
+  function setBusy(b, pairing) { race.busy = b; race.pairing = !!pairing; renderRace(); }
+  function readName() { race.name = cleanName($("raceName").value); store.set("tk-name-v1", race.name); }
+  function canAct() { return !!roomApi && !race.busy && !race.net; }
+
+  function findFreeCode(n) {
+    var code = genCode();
+    return roomApi.count(code).then(function (c) { return (c === 0 || n >= 8) ? code : findFreeCode(n + 1); });
+  }
+
+  function startRoom(code, viaFind) {
+    var mine = null;
+    return roomApi.join("tk-" + code.toLowerCase()).then(function (net) {
+      mine = net;
+      race.net = net; race.code = code; race.round = 0; race.tally = [0, 0]; race.opp = null; race.oppHere = false;
+      race.viaFind = !!viaFind; race.publicRoom = false; race.mismatch = false;
+      race.hadOpp = false; race.oppLeft = false; race.leftWord = ""; race.oppGone = false; race.leftMid = false; clearTimeout(race.leftTimer); race.leftTimer = null;
+      resetRaceLocal();
+      race.unsub = net.onPeers(raceSync);
+      return net.presence({ tk: 1, code: code, name: race.name, round: 0, ready: false, rows: [], done: null, ms: null, v: WORDS_V, at: "ts" });
+    }).then(function () { return mine; });
+  }
+
+  function failJoin(err, gen) {
+    try { console.error("Teka Kata error", err); } catch (e) {}
+    if (gen !== race.gen) return;
+    raceLeave({ quiet: true }).then(function () { renderRace(); raceError("Tidak dapat sertai bilik (" + errWhy(err) + ")"); });
+  }
+
+  function doCreate() {
+    if (!canAct()) return;
+    readName(); raceError(""); setBusy(true, false);
+    var gen = race.gen;
+    findFreeCode(0).then(function (code) {
+      if (gen !== race.gen) return null;
+      return startRoom(code, false);
+    }).then(function (net) {
+      if (gen !== race.gen) { if (net && race.net === net) raceLeave({ quiet: true }); return; }
+      setBusy(false);
+    }).catch(function (err) { failJoin(err, gen); });
+  }
+
+  /* Joining by code only works for a room that already exists and has space. */
+  function doJoin() {
+    if (!canAct()) return;
+    readName(); raceError("");
+    var code = cleanCode($("raceCodeIn").value);
+    if (code.length !== 4) { raceError("Masukkan kod bilik 4 huruf."); return; }
+    setBusy(true, false);
+    var gen = race.gen;
+    roomApi.count(code).then(function (n) {
+      if (gen !== race.gen) return null;
+      if (n === 0) { setBusy(false); raceError("Kod bilik tidak wujud. Semak kodnya, atau tekan Buat bilik."); return null; }
+      if (n >= 2) { setBusy(false); raceError("Bilik itu sudah penuh."); return null; }
+      return startRoom(code, false).then(function (net) {
+        if (gen !== race.gen) { if (race.net === net) raceLeave({ quiet: true }); return; }
+        setBusy(false);
+      });
+    }).catch(function (err) { failJoin(err, gen); });
+  }
+
+  /* Cari lawan: take the waiting room if there is one, otherwise open a room and wait in the shared slot. */
+  function doFind() {
+    if (!canAct()) return;
+    readName(); raceError(""); setBusy(true, true);
+    var gen = race.gen, tries = 0;
+    function loop() {
+      if (gen !== race.gen) return Promise.resolve();
+      if (++tries > 6) return Promise.reject(new Error("Tiada lawan ditemui"));
+      var have = race.net ? Promise.resolve(race.net) : findFreeCode(0).then(function (c) { return gen !== race.gen ? null : startRoom(c, true); });
+      return have.then(function (net) {
+        if (gen !== race.gen) { if (net && race.net === net) raceLeave({ quiet: true }); return; }
+        return roomApi.match(race.code).then(function (m) {
+          if (gen !== race.gen) return;
+          if (m.role === "host") { race.publicRoom = true; setBusy(false); return; }
+          if (m.role === "guest") {
+            return roomApi.count(m.code).then(function (n) {
+              if (gen !== race.gen) return;
+              if (n === 1) {
+                return raceLeave({ quiet: true, keepPairing: true, internal: true })
+                  .then(function () { return startRoom(m.code, true); })
+                  .then(function (net2) {
+                    if (gen !== race.gen) { if (race.net === net2) raceLeave({ quiet: true }); return; }
+                    setBusy(false);
+                  });
+              }
+              return loop(); /* the waiting room had gone; the stale entry is cleared, try again */
+            });
+          }
+          return loop();
+        });
+      });
+    }
+    loop().catch(function (err) { failJoin(err, gen); });
+  }
+
+  function raceLeave(opts) {
+    opts = opts || {};
+    clearInterval(race.timer);
+    if (!opts.internal) race.gen++;
+    var net = race.net, code = race.code, host = race.publicRoom;
+    race.net = null; race.code = ""; race.opp = null; race.oppHere = false; race.tally = [0, 0];
+    race.publicRoom = false; race.viaFind = false; race.mismatch = false;
+    race.hadOpp = false; race.oppLeft = false; race.leftWord = ""; race.oppGone = false; race.leftMid = false; clearTimeout(race.leftTimer); race.leftTimer = null;
+    if (!opts.keepPairing) { race.pairing = false; race.busy = false; }
+    try { if (race.unsub) race.unsub(); } catch (e) {}
+    race.unsub = null;
+    var p = Promise.resolve();
+    if (net) {
+      if (host && roomApi) p = roomApi.clearWaiting(code).catch(function () {});
+      p = p.then(function () { return net.leave ? net.leave() : null; }).catch(function () {});
+    }
+    resetRaceLocal();
+    if (!opts.quiet) renderRace();
+    return p;
+  }
+
+  /* The opponent is gone (after a short grace period for brief connection drops).
+     Mid-round: the player chooses to finish the same word alone, or to leave (the room disappears with them).
+     Otherwise (lobby / after a result): choose to keep waiting for someone new, or leave. */
+  function opponentLeft() {
+    race.hadOpp = false;
+    var mid = race.running && !race.resolved;
+    race.opp = null; race.oppHere = false; race.mismatch = false;
+    if (mid) {
+      race.oppGone = true;
+      if (race.done) { toast("Lawan keluar"); renderRace(); raceCheck(); return; } /* already finished: just settle the round */
+      race.oppLeft = true; race.leftMid = true;
+      renderRace(); return;
+    }
+    race.leftMid = false;
+    resetRaceLocal();
+    race.tally = [0, 0];
+    pres({ ready: false, rows: [], done: null, ms: null });
+    race.oppLeft = true;
+    renderRace();
+  }
+
+  /* After choosing to keep waiting in a Cari lawan room: go back into the shared waiting slot (or pair with someone already waiting). */
+  function requeue() {
+    var gen = race.gen;
+    if (!race.net || !roomApi) return;
+    roomApi.match(race.code).then(function (m) {
+      if (gen !== race.gen) return;
+      if (m.role === "host") { race.publicRoom = true; renderRace(); return; }
+      if (m.role === "guest") {
+        return roomApi.count(m.code).then(function (n) {
+          if (gen !== race.gen) return;
+          if (n === 1) {
+            race.busy = true; race.pairing = true; renderRace();
+            return raceLeave({ quiet: true, keepPairing: true, internal: true })
+              .then(function () { return startRoom(m.code, true); })
+              .then(function (net2) {
+                if (gen !== race.gen) { if (race.net === net2) raceLeave({ quiet: true }); return; }
+                setBusy(false);
+              });
+          }
+          return requeue();
+        });
+      }
+    }).catch(function (err) { failJoin(err, gen); });
+  }
+
+  /* ----- who is in the room ----- */
+  function roomPeers() {
+    if (!race.net) return [];
+    return race.net.peers().filter(function (p) { return p.kind === "viewer" && p.presence && p.presence.tk === 1 && p.presence.code === race.code; });
+  }
+  function byJoin(a, b) { var x = +a.presence.at || 0, y = +b.presence.at || 0; return (x - y) || (a.peer < b.peer ? -1 : 1); }
+  function getOpp() { var o = roomPeers().filter(function (p) { return !p.sameTab; }).sort(byJoin); return o[0] || null; }
+  /* If three people slipped into one room at the same moment, only the first two stay. */
+  function amOut() {
+    var all = roomPeers().sort(byJoin);
+    if (all.length <= 2) return false;
+    for (var i = 0; i < all.length; i++) if (all[i].sameTab) return i >= 2;
+    return false;
+  }
+
+  function raceSync() {
+    if (!race.net) return;
+    if (amOut()) {
+      var again = race.viaFind;
+      raceLeave({ quiet: true }).then(function () {
+        renderRace(); toast("Bilik sudah penuh");
+        if (again && state.mode === "race") doFind();
+      });
+      return;
+    }
+    var o = getOpp();
+    race.oppHere = !!o; race.opp = o ? o.presence : null;
+    race.mismatch = !!o && +o.presence.v !== WORDS_V;
+    if (o) {
+      race.publicRoom = false; race.hadOpp = true; race.oppLeft = false; race.oppGone = false;
+      if (race.leftTimer) { clearTimeout(race.leftTimer); race.leftTimer = null; }
+      var r = +o.presence.round || 0; if (r > race.round) raceNewRound(r);
+    } else if (race.hadOpp && !race.leftTimer && !race.oppLeft) {
+      race.leftTimer = setTimeout(function () {
+        race.leftTimer = null;
+        if (race.net && !race.oppHere && race.hadOpp) opponentLeft();
+      }, 4000);
+    }
+    var oo = race.opp;
+    if (!race.running && !race.counting && !race.resolved && !race.mismatch && race.ready && oo && oo.ready && (+oo.round || 0) === race.round) beginCountdown();
+    raceCheck(); renderRace();
+  }
+
+  function beginCountdown() {
+    if (race.counting || race.running) return;
+    race.counting = true;
+    var n = 3;
+    clearInterval(race.timer);
+    var step = function () {
+      if (n > 0) { race.cd = "Bersedia… " + n; n--; renderRace(); }
+      else { clearInterval(race.timer); race.counting = false; goRace(); }
+    };
+    step(); race.timer = setInterval(step, 1000);
+  }
+  function goRace() {
+    race.answer = raceWord(race.code, race.round);
+    race.running = true; race.startAt = Date.now();
+    state = { mode: "race", day: dayNumber(), answer: race.answer, guesses: [], current: "", over: false, won: false, busy: false, lastDist: -1 };
+    restoreBoard();
+    race.timer = setInterval(renderTimer, 500);
+    renderRace();
+  }
+
+  function raceAfterGuess(res, won, over) {
+    race.rows.push(res.map(function (s) { return s === "hit" ? "h" : s === "near" ? "n" : "m"; }).join(""));
+    if (over) { race.done = won ? "won" : "out"; race.ms = Date.now() - race.startAt + race.penalty; if (won) race.winAt = Date.now(); }
+    pres({ rows: race.rows.slice(), done: race.done, ms: race.ms });
+    setTimeout(raceSync, 0);
+  }
+
+  function raceCheck() {
+    if (!race.running || race.resolved) return;
+    var o = race.opp || {}, me = race.done, od = o.done, res = null;
+    if (race.oppGone) { if (me === "won") res = "won"; else if (me === "out") res = "fail"; }
+    else if (me === "won" && od === "won") res = race.ms < +o.ms ? "won" : race.ms > +o.ms ? "lost" : "draw";
+    else if (me === "won") res = "won";
+    else if (od === "won") res = "lost";
+    else if (me === "out" && od === "out") res = "draw";
+    if (!res) return;
+    if (res === "won" && od !== "won") {
+      var wait = race.winAt + 1200 - Date.now();
+      if (wait > 0) { setTimeout(raceSync, wait + 30); return; }
+    }
+    if (state.busy) { setTimeout(raceSync, 350); return; }
+    race.resolved = true; race.result = res;
+    state.over = true; state.won = res === "won";
+    if (!race.oppGone) { if (res === "won") race.tally[0]++; else if (res === "lost") race.tally[1]++; }
+    clearInterval(race.timer); renderHints();
+  }
+
+  function renderTimer() {
+    var el = $("raceTime");
+    if (race.running && !race.done && !race.resolved) el.textContent = fmtMs(Date.now() - race.startAt + race.penalty);
+    else if (race.ms != null) el.textContent = fmtMs(race.ms);
+    else el.textContent = "0:00";
+  }
+
+  /* The big message in the middle of the screen when a round ends. */
+  function renderResult(oppN, od, opp) {
+    var ro = $("resultOverlay");
+    if (!(race.resolved && !race.dismissed)) { ro.hidden = true; return; }
+    var res = race.result, bothOut = race.done === "out" && od === "out";
+    ro.querySelector(".modal").setAttribute("data-res", res);
+    $("resTitle").textContent = res === "won" ? "Anda menang!" : res === "lost" ? oppN + " menang!" : res === "fail" ? "Tidak berjaya" : "Seri!";
+    $("resSub").textContent = res === "won" ? (race.oppGone ? "Lawan sudah keluar, tetapi anda berjaya!" : od === "out" ? "Lawan kehabisan cubaan." : "Anda paling pantas kali ini.")
+      : res === "lost" ? "Lawan anda lebih pantas kali ini."
+      : res === "fail" ? "Anda kehabisan cubaan dan lawan sudah keluar."
+      : (bothOut ? "Kedua-dua pemain kehabisan cubaan." : "Masa anda sama.");
+    $("resWordRow").hidden = false; $("resWord").textContent = race.answer;
+    $("btnResAgain").hidden = !!race.oppGone; $("btnResLeave").hidden = !race.oppGone;
+    var bits = [];
+    if (race.done === "won" && race.ms != null) bits.push("Anda " + fmtMs(race.ms));
+    if (od === "won" && opp.ms != null) bits.push(oppN + " " + fmtMs(+opp.ms));
+    $("resTimes").textContent = bits.join("  ·  ");
+    $("resTally").textContent = "Skor  " + race.tally[0] + " – " + race.tally[1];
+    ro.hidden = false;
+  }
+
+  function renderRace() {
+    var inRoom = !!race.net && !race.pairing, note = $("raceNote");
+    $("raceSetup").hidden = inRoom || race.pairing || !roomApi;
+    $("raceSearching").hidden = !race.pairing;
+    $("raceRoom").hidden = !inRoom;
+    ["btnFind", "btnCreate", "btnJoin"].forEach(function (id) { $(id).disabled = race.busy; });
+    if (!roomReady) { note.hidden = false; note.textContent = "Menyambung ke bilik lumba…"; }
+    else if (!roomApi) { note.hidden = false; note.textContent = roomNote || "Mod lumba tidak tersedia buat masa ini."; }
+    else { note.hidden = true; }
+    if (!inRoom) { $("resultOverlay").hidden = true; $("leftOverlay").hidden = true; return; }
+
+    var opp = race.opp || {}, here = race.oppHere, od = opp.done, oppN = cleanName(opp.name);
+    $("raceCode").textContent = race.code;
+    $("raceTally").textContent = race.tally[0] + " – " + race.tally[1];
+    $("meName").textContent = race.name + " (anda)";
+    $("oppName").textContent = here ? oppN : (race.oppGone ? "Lawan keluar" : "Menunggu…");
+
+    $("meChip").textContent = race.done === "won" ? "Selesai" : race.done === "out" ? "Habis cubaan" : race.running ? "Bermain" : race.counting ? "Bersedia" : race.ready ? "Sedia" : "Belum sedia";
+    $("oppChip").textContent = !here ? "" : od === "won" ? "Selesai" : od === "out" ? "Habis cubaan" : race.running ? "Bermain" : race.counting ? "Bersedia" : opp.ready ? "Sedia" : "Belum sedia";
+
+    var g = $("oppGrid"); g.textContent = "";
+    var rows = Array.isArray(opp.rows) ? opp.rows.slice(0, ROWS) : [];
+    for (var r = 0; r < ROWS; r++) {
+      var s = typeof rows[r] === "string" && /^[hnm]{5}$/.test(rows[r]) ? rows[r] : "";
+      for (var c = 0; c < COLS; c++) { var d = document.createElement("i"); if (s) d.dataset.s = s.charAt(c); g.appendChild(d); }
+    }
+
+    var st;
+    if (race.resolved) {
+      st = race.result === "won" ? "Anda menang!" : race.result === "lost" ? oppN + " menang." : race.result === "fail" ? "Tidak berjaya." : "Seri.";
+      st += " Perkataan: " + race.answer + ".";
+    } else if (race.counting) st = race.cd;
+    else if (race.running) st = race.done === "out" ? "Anda kehabisan cubaan. Perkataan: " + race.answer + ". Menunggu lawan…" : (race.oppGone ? "Lawan sudah keluar. Selesaikan perkataan ini." : "Teka secepat mungkin!");
+    else if (!here) st = race.viaFind ? "Mencari lawan… anda akan dipadankan secara automatik." : "Menunggu lawan sertai bilik… kongsi kod di atas.";
+    else if (race.mismatch) st = "Versi permainan lawan berbeza. Muat semula halaman (Ctrl+Shift+R) dan cuba lagi.";
+    else if (!race.ready) st = opp.ready ? "Lawan sudah sedia. Tekan Sedia." : "Lawan sudah masuk. Tekan Sedia.";
+    else st = "Menunggu lawan sedia…";
+    $("raceStatus").textContent = st;
+
+    $("btnReady").hidden = race.running || race.counting || race.resolved;
+    $("btnReady").disabled = !here || race.ready || race.mismatch;
+    $("btnReady").textContent = race.ready ? "Sudah sedia" : "Sedia";
+    $("btnAgain").hidden = !race.resolved || race.oppGone;
+    renderResult(oppN, od, opp);
+    $("leftOverlay").hidden = !race.oppLeft;
+    $("btnLeftWait").textContent = race.leftMid ? "Sambung selesaikan" : "Teruskan menunggu";
+    $("leftSub").textContent = race.leftMid
+      ? "Anda boleh sambung selesaikan perkataan ini seorang diri, atau keluar (bilik akan hilang)."
+      : race.viaFind ? "Anda boleh terus menunggu lawan baharu (dipadankan secara automatik) atau keluar (bilik akan hilang)."
+      : "Anda boleh terus menunggu dalam bilik ini (kongsi kod sekali lagi) atau keluar (bilik akan hilang).";
+    renderTimer();
+  }
+
+  function rematch() { if (race.resolved && race.net) raceNewRound(race.round + 1); }
+
+  $("raceName").value = race.name;
+  $("btnFind").addEventListener("click", doFind);
+  $("btnCreate").addEventListener("click", doCreate);
+  $("btnJoin").addEventListener("click", doJoin);
+  $("raceCodeIn").addEventListener("keydown", function (e) { if (e.key === "Enter") doJoin(); });
+  $("raceCodeIn").addEventListener("input", function () { var c = cleanCode(this.value); if (this.value !== c) this.value = c; raceError(""); });
+  $("btnReady").addEventListener("click", function () { if (!race.net || race.ready || !race.oppHere || race.mismatch) return; race.ready = true; pres({ ready: true }); raceSync(); });
+  $("btnAgain").addEventListener("click", rematch);
+  $("btnResAgain").addEventListener("click", rematch);
+  $("btnResClose").addEventListener("click", function () { race.dismissed = true; renderRace(); });
+  $("btnLeave").addEventListener("click", function () { raceLeave(); });
+  $("btnLeftWait").addEventListener("click", function () { race.oppLeft = false; renderRace(); if (!race.leftMid && race.viaFind) requeue(); });
+  $("btnResLeave").addEventListener("click", function () { raceLeave(); });
+  $("btnLeftLeave").addEventListener("click", function () { raceLeave(); });
+  $("btnCopyCode").addEventListener("click", function () {
+    var t = "Jom lumba Tekata! Kod bilik: " + race.code + "\n" + location.origin + location.pathname + "?bilik=" + race.code;
+    try { navigator.clipboard.writeText(t).then(function () { toast("Disalin"); }, function () { toast("Kod bilik: " + race.code, 2500); }); }
+    catch (e) { toast("Kod bilik: " + race.code, 2500); }
+  });
+
+  $("wordCount").textContent = WORDS.length.toLocaleString("en-US");
+  setMode("solo");
+  try { var qb = new URLSearchParams(location.search).get("bilik"); if (qb && /^[A-Za-z]{4}$/.test(qb)) { setMode("race"); $("raceCodeIn").value = qb.toUpperCase(); store.set("tk-seen-help-v1", 1); } } catch (e) {}
+  if (!store.get("tk-seen-help-v1")) { store.set("tk-seen-help-v1", 1); openHelp(); }
+})();
+</script>
+</body>
+</html>
